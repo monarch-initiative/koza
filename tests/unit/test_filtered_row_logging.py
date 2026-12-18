@@ -1,7 +1,8 @@
-"""Filtered rows are logged at DEBUG via deferred formatting.
+"""Filtered rows are logged at TRACE via deferred formatting.
 
-The message must be DEBUG-level (so a normal run, whose sink defaults to INFO,
-stays quiet) and only render the row when DEBUG is actually enabled.
+The message must be TRACE-level, so neither a normal CLI run (sink at INFO) nor
+a library user on loguru's default sink (DEBUG) sees it (koza#271), and the row
+is only rendered when TRACE is actually enabled.
 """
 
 from pathlib import Path
@@ -36,10 +37,17 @@ def _capture(level: str, tmp_path: Path) -> list[str]:
     return messages
 
 
-def test_filtered_row_logged_at_debug(tmp_path):
-    captured = "".join(_capture("DEBUG", tmp_path))
+def test_filtered_row_logged_at_trace(tmp_path):
+    captured = "".join(_capture("TRACE", tmp_path))
     assert "Row filtered out" in captured
-    assert "'keep': 'no'" in captured  # the dropped row is rendered when DEBUG is on
+    assert "'keep': 'no'" in captured  # the dropped row is rendered when TRACE is on
+
+
+def test_filtered_row_silent_at_debug(tmp_path):
+    # loguru's default stderr sink is DEBUG; KozaRunner users who never configure
+    # logging must not get a line per filtered row (koza#271).
+    captured = "".join(_capture("DEBUG", tmp_path))
+    assert "Row filtered out" not in captured
 
 
 def test_filtered_row_silent_at_info(tmp_path):
