@@ -10,7 +10,7 @@ from tqdm import tqdm
 
 from koza.model.graph_operations import KGXFormat, OperationSummary, SplitConfig, SplitResult
 
-from .utils import GraphDatabase, print_operation_summary
+from .utils import GraphDatabase, print_operation_summary, tsv_select_list
 
 
 def split_graph(config: SplitConfig) -> SplitResult:
@@ -300,7 +300,7 @@ def _export_split_data(
         if output_format == KGXFormat.TSV:
             copy_sql = f"""
                 COPY (
-                    SELECT * FROM {table_name}
+                    SELECT {tsv_select_list(db.conn, table_name)} FROM {table_name}
                     WHERE {where_clause}
                 ) TO '{output_path}' (HEADER, DELIMITER '\\t')
             """

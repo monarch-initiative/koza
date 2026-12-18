@@ -304,6 +304,38 @@ class TestIntegrationWithExistingFunctionality:
         content = output_file.read_text()
         assert "id\tcategory\tname\tprovided_by" in content
 
+    def test_export_to_format_tsv_replaces_tabs_and_newlines(self, temp_dir):
+        """The merge export path (export_to_format / export_to_archive) never writes
+        a raw tab, CR or LF inside a cell, for scalar, list or struct values
+        (monarch-initiative/monarch-ingest#734). Value layout is otherwise unchanged."""
+        db_path = temp_dir / "breaks.duckdb"
+        text = "a\tb\nc\r\nd"
+        with GraphDatabase(db_path) as db:
+            db.conn.execute(
+                """
+                CREATE TABLE edges AS
+                SELECT 'E:1' AS id, $t AS note, [$t, 'x'] AS supporting_text,
+                    {'k': $t} AS info, [1, 2] AS nums, 7 AS n
+                """,
+                {"t": text},
+            )
+            output_file = temp_dir / "edges.tsv"
+            db.export_to_format("edges", output_file, KGXFormat.TSV)
+
+        content = output_file.read_bytes().decode("utf-8")
+        assert "\r" not in content
+        lines = content.rstrip("\n").split("\n")
+        assert len(lines) == 2
+        header, row = lines[0].split("\t"), lines[1].split("\t")
+        assert header == ["id", "note", "supporting_text", "info", "nums", "n"]
+        assert len(row) == len(header)
+        cells = dict(zip(header, row, strict=True))
+        assert cells["note"] == "a b c  d"
+        assert cells["supporting_text"] == "[a b c  d, x]"
+        assert cells["info"] == "{'k': a b c  d}"
+        assert cells["nums"] == "[1, 2]"
+        assert cells["n"] == "7"
+
     def test_archive_export_uses_existing_export_internally(self, sample_database, temp_dir):
         """Test that archive export uses existing export_to_format internally."""
         output_file = temp_dir / "test_export.tar"

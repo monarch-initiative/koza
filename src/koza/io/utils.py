@@ -97,7 +97,7 @@ def open_resource(
                 yield SizedResource(
                     zip_info.filename,
                     zip_info.file_size,
-                    TextIOWrapper(extracted),
+                    TextIOWrapper(extracted, encoding="utf-8"),
                     extracted.tell,
                 )
 
@@ -111,7 +111,7 @@ def open_resource(
                 extracted = tar_fh.extractfile(tarinfo)
                 if extracted:
                     extracted.seekable = lambda: True
-                    reader = TextIOWrapper(extracted)
+                    reader = TextIOWrapper(extracted, encoding="utf-8")
                     yield SizedResource(
                         tarinfo.name,
                         tarinfo.size,
@@ -124,7 +124,7 @@ def open_resource(
     elif is_gzipped(str(resource)):
         path = Path(resource)
         fh = path.open("rb")
-        gzip_fh = gzip.open(fh, "rt")
+        gzip_fh = gzip.open(fh, "rt", encoding="utf-8")
         assert isinstance(gzip_fh, TextIOWrapper)
         gzip_fh.read(1)
         gzip_fh.seek(0)
@@ -141,7 +141,7 @@ def open_resource(
     else:
         path = Path(resource)
         stat = path.stat()
-        fh = path.open("r")
+        fh = path.open("r", encoding="utf-8")
 
         return SizedResource(
             str(resource_name),
@@ -225,8 +225,21 @@ def build_export_row(data: dict[str, Any], list_delimiter: str | None = None) ->
     return tidy_data
 
 
+# Raw tab, CR and LF characters would split a TSV cell or row, so they become spaces.
+_TSV_BREAKS = str.maketrans({"\t": " ", "\r": " ", "\n": " "})
+
+
 def trim(value: str) -> str:
-    return value.replace("\n", " ").replace('\\"', "").replace("\t", " ")
+    """Make a string safe for a TSV cell: tab, CR and LF become spaces and escaped quotes are dropped."""
+    return value.translate(_TSV_BREAKS).replace('\\"', "")
+
+
+def _trim_list(value: list | set | tuple, list_delimiter: str | None) -> list[Any] | str:
+    items = [trim(v) if isinstance(v, str) else v for v in value]
+    if list_delimiter:
+        # Non-string items (dicts, numbers, models) are stringified here, so trim again.
+        return trim(list_delimiter.join(str(x) for x in items))
+    return items
 
 
 def _sanitize_export_property(key: str, value: Any, list_delimiter: str | None = None) -> list[Any] | bool | str:
@@ -251,26 +264,19 @@ def _sanitize_export_property(key: str, value: Any, list_delimiter: str | None =
     if key in column_types:
         if column_types[key] is list:
             if isinstance(value, list | set | tuple):
-                ret: list[Any] = [
-                    v.replace("\n", " ").replace('\\"', "").replace("\t", " ") if isinstance(v, str) else v
-                    for v in value
-                ]
-                new_value = list_delimiter.join([str(x) for x in ret]) if list_delimiter else ret
+                new_value = _trim_list(value, list_delimiter)
             else:
-                new_value = str(value).replace("\n", " ").replace('\\"', "").replace("\t", " ")
+                new_value = trim(str(value))
         elif column_types[key] is bool:
             try:
                 new_value = bool(value)
             except Exception:
                 new_value = False
         else:
-            new_value = str(value).replace("\n", " ").replace('\\"', "").replace("\t", " ")
+            new_value = trim(str(value))
     else:
         if isinstance(value, list):
-            value = [
-                v.replace("\n", " ").replace('\\"', "").replace("\t", " ") if isinstance(v, str) else v for v in value
-            ]
-            new_value = list_delimiter.join([str(x) for x in value]) if list_delimiter else value
+            new_value = _trim_list(value, list_delimiter)
             column_types[key] = list
         elif isinstance(value, bool):
             try:
@@ -279,7 +285,7 @@ def _sanitize_export_property(key: str, value: Any, list_delimiter: str | None =
             except Exception:
                 new_value = False
         else:
-            new_value = str(value).replace("\n", " ").replace('\\"', "").replace("\t", " ")
+            new_value = trim(str(value))
     return new_value
 
 

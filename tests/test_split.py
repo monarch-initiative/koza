@@ -355,8 +355,9 @@ class TestSplitExportData:
 
         _export_split_data(mock_db, "nodes", "category = 'biolink:Gene'", output_path, KGXFormat.TSV)
 
-        # Verify correct SQL was executed
-        mock_db.conn.execute.assert_called_once()
+        # TSV first DESCRIBEs the table (to sanitize string columns), then COPYs
+        assert mock_db.conn.execute.call_count == 2
+        assert "DESCRIBE" in mock_db.conn.execute.call_args_list[0][0][0]
         sql_call = mock_db.conn.execute.call_args[0][0]
         assert "COPY (" in sql_call
         assert "WHERE category = 'biolink:Gene'" in sql_call
@@ -440,3 +441,42 @@ class TestSplitErrorHandling:
 
 if __name__ == "__main__":
     pytest.main([__file__])
+
+
+def test_split_tsv_output_has_no_raw_tabs_or_newlines(temp_dir):
+    """String values holding tabs/CR/LF (here from a JSONL input) are written as
+    spaces, so each split TSV row is one line (monarch-initiative/monarch-ingest#734)."""
+    import json
+
+    edges_file = temp_dir / "test_edges.jsonl"
+    edges_file.write_text(
+        json.dumps(
+            {
+                "subject": "CHEBI:1",
+                "predicate": "biolink:treats",
+                "object": "MONDO:1",
+                "source": "medic",
+                "supporting_text": ["line one\nline two", "col\tumn\r\n"],
+            }
+        )
+        + "\n"
+    )
+    output_dir = temp_dir / "split_output"
+    config = SplitConfig(
+        input_file=FileSpec(path=edges_file, format=KGXFormat.JSONL, file_type=KGXFileType.EDGES),
+        split_fields=["source"],
+        output_directory=output_dir,
+        output_format=KGXFormat.TSV,
+        quiet=True,
+        show_progress=False,
+    )
+    result = split_graph(config)
+    assert len(result.output_files) == 1
+
+    content = result.output_files[0].read_text(encoding="utf-8")
+    lines = content.rstrip("\n").split("\n")
+    assert len(lines) == 2
+    assert "\r" not in content
+    assert len(lines[1].split("\t")) == len(lines[0].split("\t"))
+    assert "line one line two" in lines[1]
+    assert "col umn  " in lines[1]

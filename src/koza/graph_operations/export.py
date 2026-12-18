@@ -13,14 +13,13 @@ struct-repr — neither valid JSON nor valid KGX):
   ``|``-delimited per KGX convention; nested object columns (`sources` and other
   struct / map / json / list-of-list) are written as **JSON-in-cell** (there's no
   KGX standard for nested objects, and JSON round-trips losslessly).
+- **TSV** — raw tabs, carriage returns and line feeds inside string values (including
+  list elements and nested values) are replaced with a space, so every TSV row
+  is one line with one field per column. See `utils.tsv_column_expr`.
 - **JSONL / Parquet** — keep nested data natively; copied as-is.
 
-TSV is written with DuckDB's CSV writer (RFC 4180 quoting), so any field
-containing a tab, newline, or double quote — which includes every JSON-in-cell
-`sources` value — is wrapped in double quotes with embedded quotes doubled.
-"Round-trips losslessly" therefore means *via a CSV-aware reader* (DuckDB
-`read_csv`, pandas, `csv.reader`); a naive ``line.split('\\t')`` consumer will
-mis-parse those rows. This matches `split` / `report`, which use the same writer.
+TSV is written with DuckDB's CSV writer, so a field containing a double quote is
+still wrapped in double quotes with embedded quotes doubled (RFC 4180).
 """
 
 from __future__ import annotations
@@ -32,7 +31,7 @@ from loguru import logger
 
 from koza.model.graph_operations import ConvertConfig, ExportConfig, ExportResult, KGXFormat
 
-from .utils import GraphDatabase
+from .utils import GraphDatabase, tsv_select_list
 
 _EXT = {KGXFormat.TSV: "tsv", KGXFormat.JSONL: "jsonl", KGXFormat.PARQUET: "parquet"}
 
@@ -41,32 +40,12 @@ def _existing_tables(conn) -> set[str]:
     return {r[0] for r in conn.execute("SELECT table_name FROM information_schema.tables").fetchall()}
 
 
-def _tsv_column_expr(name: str, dtype: str) -> str:
-    """Project one column for TSV per the serialization policy.
-
-    Nested objects (struct / map / json / list-of-list) → JSON-in-cell; scalar
-    lists → ``|``-delimited; scalars → as-is.
-    """
-    q = f'"{name}"'
-    up = dtype.upper().strip()
-    if "STRUCT" in up or "MAP" in up or up == "JSON":
-        return f"to_json({q}) AS {q}"
-    if up.endswith("[]"):
-        if up[:-2].endswith("]"):  # list-of-list → JSON
-            return f"to_json({q}) AS {q}"
-        return f"array_to_string({q}::VARCHAR[], '|') AS {q}"  # scalar list → KGX pipe-join
-    return q
-
-
 def _export_table(db: GraphDatabase, table: str, path: Path, fmt: KGXFormat) -> int:
     """COPY one table to one file, applying the TSV serialization policy."""
     if fmt == KGXFormat.TSV:
-        cols = db.conn.execute(f"DESCRIBE {table}").fetchall()
-        select = ", ".join(_tsv_column_expr(c[0], c[1]) for c in cols)
+        select = tsv_select_list(db.conn, table, kgx_lists=True)
         # FORMAT CSV so the format is authoritative regardless of the file suffix.
-        db.conn.execute(
-            f"COPY (SELECT {select} FROM {table}) TO '{path}' (FORMAT CSV, HEADER, DELIMITER '\\t')"
-        )
+        db.conn.execute(f"COPY (SELECT {select} FROM {table}) TO '{path}' (FORMAT CSV, HEADER, DELIMITER '\\t')")
     elif fmt == KGXFormat.PARQUET:
         db.conn.execute(f"COPY (SELECT * FROM {table}) TO '{path}' (FORMAT PARQUET)")
     elif fmt == KGXFormat.JSONL:
