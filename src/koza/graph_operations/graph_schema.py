@@ -1128,7 +1128,7 @@ def load_schema_overlay(path) -> dict:
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(f"Schema overlay not found: {path}")
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         overlay = yaml.safe_load(f) or {}
     if not isinstance(overlay, dict):
         raise ValueError(f"Schema overlay {path} must be a YAML mapping")

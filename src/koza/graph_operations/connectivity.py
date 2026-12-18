@@ -738,7 +738,7 @@ def generate_connectivity_report(config: ConnectivityReportConfig) -> Connectivi
             # 7. Write YAML summary
             if config.output_file:
                 config.output_file.parent.mkdir(parents=True, exist_ok=True)
-                with open(config.output_file, "w") as f:
+                with open(config.output_file, "w", encoding="utf-8") as f:
                     yaml.dump(summary.model_dump(), f, default_flow_style=False, sort_keys=False)
                 if not config.quiet:
                     print(f"\nYAML summary written to {config.output_file}")

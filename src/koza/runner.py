@@ -327,7 +327,7 @@ class KozaRunner:
 
         logger.info(f"Loading configuration from `{config_filename}`")
 
-        with config_path.open("r") as fh:
+        with config_path.open("r", encoding="utf-8") as fh:
             config_dict = yaml.load(fh, Loader=UniqueIncludeLoader.with_file_base(str(config_path)))  # noqa: S506
             config = KozaConfig(**config_dict)
 

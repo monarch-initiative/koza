@@ -1030,7 +1030,7 @@ def _write_yaml_report(report: Any, output_file: Path) -> None:
         else:
             report_dict = report
 
-        with open(output_file, "w") as f:
+        with open(output_file, "w", encoding="utf-8") as f:
             yaml.dump(report_dict, f, default_flow_style=False, sort_keys=False)
     except Exception as e:
         logger.error(f"Failed to write report to {output_file}: {e}")
