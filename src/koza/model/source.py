@@ -158,8 +158,11 @@ class Source:
                     pbar.update(1)
 
                 if self._filter and not self._filter.include_row(item):
-                    # Deferred formatting: only render the row if DEBUG is enabled.
-                    logger.debug("Row filtered out: {}", item)
+                    # TRACE, below loguru's default DEBUG sink, so programmatic users
+                    # (KozaRunner without a configured sink) aren't flooded; the CLI
+                    # shows it with --verbose. Deferred formatting: the row is only
+                    # rendered when TRACE is enabled.
+                    logger.trace("Row filtered out: {}", item)
                     continue
 
                 self.last_row = item

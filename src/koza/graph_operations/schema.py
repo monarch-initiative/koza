@@ -56,7 +56,7 @@ def write_schema_report_yaml(schema_report: dict[str, Any], output_path: Path, o
         }
 
         # Write YAML file
-        with open(yaml_path, "w") as f:
+        with open(yaml_path, "w", encoding="utf-8") as f:
             yaml.dump(full_report, f, default_flow_style=False, sort_keys=False)
 
         logger.info(f"Schema report written to {yaml_path}")

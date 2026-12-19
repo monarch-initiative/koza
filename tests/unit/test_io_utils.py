@@ -152,6 +152,9 @@ def test_build_export_row(query):
         (("valid", True), True),
         (("alias", "xyz"), "xyz"),
         (("description", "Line 1\nLine 2\nLine 3"), "Line 1 Line 2 Line 3"),
+        (("description", "a\tb\r\nc"), "a b  c"),
+        (("supporting_text", ["one\ntwo", "three\tfour\r"]), "one two|three four "),
+        (("unknown_nested_slot", [{"k": "v"}, 3]), "{'k': 'v'}|3"),
     ],
 )
 def test_sanitize_export_property(query):
@@ -206,3 +209,17 @@ def test_remove_null(input, expected):
 )
 def test_is_null(input, expected):
     assert io_utils.is_null(input) == expected
+
+
+class _ReprWithBreaks:
+    """A non-string list item whose str() contains raw breaks."""
+
+    def __str__(self):
+        return "x\ty\nz"
+
+
+def test_sanitize_export_property_cleans_stringified_list_items():
+    # Non-string items are stringified at join time; the joined cell must still
+    # have no raw tab/CR/LF (monarch-initiative/monarch-ingest#734).
+    value = _sanitize_export_property("some_list_slot", ["a", _ReprWithBreaks()], list_delimiter="|")
+    assert value == "a|x y z"

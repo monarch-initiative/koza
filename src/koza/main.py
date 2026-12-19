@@ -197,7 +197,7 @@ def transform(
     ] = False,
     verbose: Annotated[
         bool,
-        typer.Option("--verbose", "-v", help="Enable debug-level logging (e.g. per-row 'filtered out' messages)"),
+        typer.Option("--verbose", "-v", help="Enable debug and trace logging (e.g. per-row 'filtered out' messages)"),
     ] = False,
     delimiter: Annotated[
         str | None,
@@ -246,9 +246,9 @@ def transform(
         def log(msg: str):
             tqdm.write(msg, end="")
 
-        # Default to INFO so the per-row "filtered out" debug lines don't spam a
-        # normal run; --verbose opts into DEBUG.
-        logger.add(log, format=prompt, colorize=True, level="DEBUG" if verbose else "INFO")
+        # Default to INFO so the per-row "filtered out" trace lines don't spam a
+        # normal run; --verbose opts into everything down to TRACE.
+        logger.add(log, format=prompt, colorize=True, level="TRACE" if verbose else "INFO")
 
     input_path = Path(config_or_transform)
     is_transform_file = input_path.suffix == ".py"
@@ -722,7 +722,7 @@ def schema_export(  # noqa: PLR0913
         yaml_text = export_schema(conn, project_denormalized=not raw)
     finally:
         conn.close()
-    Path(output).write_text(yaml_text)
+    Path(output).write_text(yaml_text, encoding="utf-8")
     typer.echo(f"Wrote {output}")
 
 

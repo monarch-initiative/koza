@@ -60,7 +60,7 @@ class KozaConfig:
         # If metadata looks like a file path attempt to load it from the yaml
         if self.metadata and isinstance(self.metadata, str):
             try:
-                with open(self.metadata) as meta:
+                with open(self.metadata, encoding="utf-8") as meta:
                     object.__setattr__(self, "metadata", DatasetDescription(**yaml.safe_load(meta)))
             except Exception as e:
                 raise ValueError(f"Unable to load metadata from {self.metadata}: {e}") from e

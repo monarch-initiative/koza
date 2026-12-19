@@ -166,7 +166,7 @@ def generate_prefix_report(config: PrefixReportConfig) -> PrefixReportResult:
         import yaml
 
         config.output_file.parent.mkdir(parents=True, exist_ok=True)
-        with open(config.output_file, "w") as f:
+        with open(config.output_file, "w", encoding="utf-8") as f:
             yaml.dump(report.model_dump(mode="json"), f, default_flow_style=False, sort_keys=False)
         output_file = config.output_file
 

@@ -368,7 +368,7 @@ Available for `transform` command:
 ### Output Formats
 
 #### Supported Formats
-- **TSV**: Tab-separated values (KGX standard)
+- **TSV**: Tab-separated values (KGX standard). Every row is one line: tabs, carriage returns and line feeds inside values are written as spaces. Use JSONL or Parquet if you need them preserved.
 - **JSONL**: JSON Lines format  
 - **Parquet**: Columnar format for analytics
 

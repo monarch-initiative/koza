@@ -8,7 +8,7 @@ from typing import Literal
 from ordered_set import OrderedSet
 
 from koza.converter.kgx_converter import KGXConverter
-from koza.io.utils import build_export_row
+from koza.io.utils import build_export_row, strip_tsv_breaks
 from koza.io.writer.writer import KozaWriter
 from koza.model.writer import WriterConfig
 
@@ -36,7 +36,7 @@ class TSVWriter(KozaWriter):
         if node_properties:  # Make node file
             self.node_columns = TSVWriter._order_columns(node_properties, "node")
             self.nodes_file_name = Path(self.dirname if self.dirname else "", f"{self.basename}_nodes.tsv")
-            self.nodeFH = open(self.nodes_file_name, "w")
+            self.nodeFH = open(self.nodes_file_name, "w", encoding="utf-8", newline="\n")
             self.nodeFH.write(self.delimiter.join(self.node_columns) + "\n")
 
         if edge_properties:  # Make edge file
@@ -44,7 +44,7 @@ class TSVWriter(KozaWriter):
                 edge_properties = self.add_sssom_columns(edge_properties)
             self.edge_columns = TSVWriter._order_columns(edge_properties, "edge")
             self.edges_file_name = Path(self.dirname if self.dirname else "", f"{self.basename}_edges.tsv")
-            self.edgeFH = open(self.edges_file_name, "w")
+            self.edgeFH = open(self.edges_file_name, "w", encoding="utf-8", newline="\n")
             self.edgeFH.write(self.delimiter.join(self.edge_columns) + "\n")
 
     def write(self, entities: Iterable) -> None:
@@ -87,7 +87,7 @@ class TSVWriter(KozaWriter):
             row["id"] = record["id"]
         for c in columns:
             if c in row:
-                values.append(str(row[c]))
+                values.append(strip_tsv_breaks(str(row[c])))
             else:
                 values.append("")
         fh.write(self.delimiter.join(values) + "\n")

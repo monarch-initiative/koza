@@ -58,23 +58,40 @@ def test_export_tsv_serializes_nested_json_and_pipe_lists(graph_db, tmp_path):
     assert nodes["category"].iloc[0] == "biolink:Gene|biolink:NamedThing"
 
 
-def test_export_tsv_quotes_special_characters(tmp_path):
-    """A field containing a tab, newline, or double quote is RFC 4180-quoted by
-    the CSV writer and round-trips via a CSV-aware reader (a naive split would
-    not). Guards the documented lossless-via-CSV-reader contract."""
+def test_export_tsv_replaces_tabs_and_newlines(tmp_path):
+    """Raw tab, CR and LF characters in any string value, including list elements
+    and nested values, become spaces, so every row is one line with one field per
+    column (monarch-initiative/monarch-ingest#734). Double quotes still round-trip
+    through RFC 4180 quoting."""
     db = tmp_path / "g.duckdb"
     conn = duckdb.connect(str(db))
-    tricky = 'a\tb\nc"d'
     conn.execute(
-        "CREATE TABLE nodes AS SELECT 'GENE:1' AS id, ['biolink:Gene'] AS category, $name AS name",
-        {"name": tricky},
+        """
+        CREATE TABLE edges AS
+        SELECT 'E:1' AS id, 'GENE:1' AS subject, 'biolink:treats' AS predicate, 'MONDO:1' AS object,
+            $text AS supporting_text_scalar,
+            [$text, 'plain'] AS supporting_text,
+            [{'resource_id': $text}] AS sources,
+            42 AS score
+        """,
+        {"text": 'a\tb\nc\r\nd"e'},
     )
     conn.close()
 
     out = tmp_path / "out"
     export_graph(ExportConfig(database_path=db, output_dir=out, output_format="tsv", quiet=True))
-    nodes = _read_tsv(out / "nodes.tsv")
-    assert nodes["name"].iloc[0] == tricky  # tab/newline/quote preserved through quoting
+    raw = (out / "edges.tsv").read_bytes()
+    lines = raw.decode("utf-8").rstrip("\n").split("\n")
+    assert len(lines) == 2
+    assert "\r" not in raw.decode("utf-8")
+    assert len(lines[1].split("\t")) == len(lines[0].split("\t"))
+
+    edges = _read_tsv(out / "edges.tsv")
+    assert edges["supporting_text_scalar"].iloc[0] == 'a b c  d"e'
+    assert edges["supporting_text"].iloc[0] == 'a b c  d"e|plain'
+    src = edges["sources"].iloc[0]
+    assert duckdb.execute("SELECT json_extract_string(?, '$[0].resource_id')", [src]).fetchone()[0] == 'a\tb\nc\r\nd"e'
+    assert edges["score"].iloc[0] == "42"
 
 
 def test_export_jsonl_keeps_nested_structure(graph_db, tmp_path):

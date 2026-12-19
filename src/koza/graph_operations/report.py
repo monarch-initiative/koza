@@ -46,7 +46,7 @@ from koza.model.graph_operations import (
     TabularReportFormat,
 )
 
-from .utils import GraphDatabase
+from .utils import GraphDatabase, copy_tsv
 
 
 def generate_qc_report(config: QCReportConfig) -> QCReportResult:
@@ -1030,7 +1030,7 @@ def _write_yaml_report(report: Any, output_file: Path) -> None:
         else:
             report_dict = report
 
-        with open(output_file, "w") as f:
+        with open(output_file, "w", encoding="utf-8") as f:
             yaml.dump(report_dict, f, default_flow_style=False, sort_keys=False)
     except Exception as e:
         logger.error(f"Failed to write report to {output_file}: {e}")
@@ -1160,9 +1160,8 @@ def _export_query_result(
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     if format == TabularReportFormat.TSV:
-        # Force FORMAT CSV so the chosen format wins regardless of the output file's
-        # extension (DuckDB's COPY otherwise infers format from the suffix).
-        db.conn.execute(f"COPY ({query}) TO '{output_path}' (FORMAT CSV, HEADER, DELIMITER '\\t')")
+        # Example reports hold whole node/edge rows; copy_tsv keeps each row on one line.
+        copy_tsv(db.conn, f"({query})", output_path)
     elif format == TabularReportFormat.PARQUET:
         db.conn.execute(f"COPY ({query}) TO '{output_path}' (FORMAT PARQUET)")
     elif format == TabularReportFormat.JSONL:

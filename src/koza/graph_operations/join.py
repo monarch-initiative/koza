@@ -269,7 +269,7 @@ def _apply_slots_file(config: JoinConfig) -> None:
     """
     if config.slots_file is None:
         return
-    with config.slots_file.open() as f:
+    with config.slots_file.open(encoding="utf-8") as f:
         loaded = yaml.safe_load(f) or {}
     if not isinstance(loaded, dict):
         raise ValueError(
