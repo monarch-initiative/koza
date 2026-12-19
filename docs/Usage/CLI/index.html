@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2246,8 +2246,8 @@ koza transform transform.py -d &amp;#x27;\t&amp;#x27; data/*.txt
 </code></pre></div>
 <p><strong>Arguments</strong>:</p>
 <ul>
-<li><code>config_or_transform</code>: Configuration YAML file OR Python transform file  [required]</li>
-<li><code>input_files...</code>: Input files (required for .py transforms, supports shell glob expansion)</li>
+<li><code>config_or_transform &lt;str&gt;</code>: Configuration YAML file OR Python transform file  [required]</li>
+<li><code>input_files... &lt;list[str]&gt;</code>: Input files (required for .py transforms, supports shell glob expansion)</li>
 </ul>
 <p><strong>Options</strong>:</p>
 <ul>
@@ -2257,7 +2257,7 @@ koza transform transform.py -d &amp;#x27;\t&amp;#x27; data/*.txt
 <li><code>-n, --limit &lt;int&gt;</code>: Number of rows to process (if skipped, processes entire source file)  [default: 0]</li>
 <li><code>-p, --progress</code>: Display progress of transform</li>
 <li><code>-q, --quiet</code>: Disable log output</li>
-<li><code>-v, --verbose</code>: Enable debug-level logging (e.g. per-row &#x27;filtered out&#x27; messages)</li>
+<li><code>-v, --verbose</code>: Enable debug and trace logging (e.g. per-row &#x27;filtered out&#x27; messages)</li>
 <li><code>-d, --delimiter &lt;str&gt;</code>: Field delimiter for CSV/TSV files (default: tab for .tsv, comma for .csv)</li>
 <li><code>--help</code>: Show this message and exit.</li>
 </ul>
@@ -2280,17 +2280,17 @@ koza join -n file1.tsv -n file2.tsv -e edges.tsv -o graph.duckdb
 </code></pre></div>
 <p><strong>Options</strong>:</p>
 <ul>
-<li><code>-n, --nodes &lt;str&gt;</code>: Node files or glob patterns (can specify multiple)</li>
-<li><code>-e, --edges &lt;str&gt;</code>: Edge files or glob patterns (can specify multiple)</li>
+<li><code>-n, --nodes &lt;list[str]&gt;</code>: Node files or glob patterns (can specify multiple)</li>
+<li><code>-e, --edges &lt;list[str]&gt;</code>: Edge files or glob patterns (can specify multiple)</li>
 <li><code>-d, --input-dir &lt;str&gt;</code>: Directory to auto-discover KGX files</li>
 <li><code>-o, --output &lt;str&gt;</code>: Path to output database file (default: in-memory)</li>
 <li><code>-f, --format &lt;tsv|jsonl|parquet&gt;</code>: Output format for any exported files  [default: tsv]</li>
 <li><code>--schema-report</code>: Generate schema compliance report</li>
-<li><code>--required-node-field &lt;str&gt;</code>: Node fields that must be present and non-empty (can specify multiple)</li>
-<li><code>--required-edge-field &lt;str&gt;</code>: Edge fields that must be present and non-empty (can specify multiple)</li>
+<li><code>--required-node-field &lt;list[str]&gt;</code>: Node fields that must be present and non-empty (can specify multiple)</li>
+<li><code>--required-edge-field &lt;list[str]&gt;</code>: Edge fields that must be present and non-empty (can specify multiple)</li>
 <li><code>--slots-file &lt;str&gt;</code>: YAML file with {nodes: [...], edges: [...]} — sets explicit JSONL schema, skipping inference. JSON keys NOT in the slot list are silently dropped at read time.</li>
 <li><code>--schema-overlay &lt;str&gt;</code>: LinkML YAML fragment applied to the seeded graph schema: slot_usage on Entity/Association to refine a column&#x27;s slot, extra classes, or top-level slot overrides.</li>
-<li><code>--force-single-valued &lt;str&gt;</code>: Collapse this Biolink-multivalued slot to a scalar, keeping only the first array element (repeatable). Default: none — Biolink multivalued slots are preserved as arrays. Pass e.g. --force-single-valued category for the historical Monarch convention.</li>
+<li><code>--force-single-valued &lt;list[str]&gt;</code>: Collapse this Biolink-multivalued slot to a scalar, keeping only the first array element (repeatable). Default: none — Biolink multivalued slots are preserved as arrays. Pass e.g. --force-single-valued category for the historical Monarch convention.</li>
 <li><code>-q, --quiet</code>: Suppress output</li>
 <li><code>-p, --progress</code>: Show progress bars  [default: True]</li>
 <li><code>--help</code>: Show this message and exit.</li>
@@ -2315,15 +2315,15 @@ koza load --input-dir kg/ -o graph.duckdb
 </code></pre></div>
 <p><strong>Options</strong>:</p>
 <ul>
-<li><code>-n, --nodes &lt;str&gt;</code>: Node files or glob patterns (can specify multiple)</li>
-<li><code>-e, --edges &lt;str&gt;</code>: Edge files or glob patterns (can specify multiple)</li>
+<li><code>-n, --nodes &lt;list[str]&gt;</code>: Node files or glob patterns (can specify multiple)</li>
+<li><code>-e, --edges &lt;list[str]&gt;</code>: Edge files or glob patterns (can specify multiple)</li>
 <li><code>-d, --input-dir &lt;str&gt;</code>: Directory to auto-discover KGX files</li>
 <li><code>-o, --output &lt;str&gt;</code>: Path to output database file (default: in-memory)</li>
 <li><code>-f, --format &lt;tsv|jsonl|parquet&gt;</code>: Output format for any exported files  [default: tsv]</li>
 <li><code>--slots-file &lt;str&gt;</code>: YAML file with {nodes: [...], edges: [...]} — sets explicit JSONL schema, skipping inference. JSON keys NOT in the slot list are silently dropped at read time.</li>
 <li><code>--schema-overlay &lt;str&gt;</code>: LinkML YAML fragment applied to the seeded graph schema: slot_usage on Entity/Association to refine a column&#x27;s slot, extra classes, or top-level slot overrides.</li>
-<li><code>--required-node-field &lt;str&gt;</code>: Node fields that must be present and non-empty (can specify multiple)</li>
-<li><code>--required-edge-field &lt;str&gt;</code>: Edge fields that must be present and non-empty (can specify multiple)</li>
+<li><code>--required-node-field &lt;list[str]&gt;</code>: Node fields that must be present and non-empty (can specify multiple)</li>
+<li><code>--required-edge-field &lt;list[str]&gt;</code>: Edge fields that must be present and non-empty (can specify multiple)</li>
 <li><code>--generate-provided-by</code>: Overwrite provided_by with the source filename (cat-merge style). Off by default: load preserves any existing provided_by.</li>
 <li><code>--schema-report</code>: Generate schema compliance report</li>
 <li><code>-q, --quiet</code>: Suppress output</li>
@@ -2337,8 +2337,8 @@ koza load --input-dir kg/ -o graph.duckdb
 </code></pre></div>
 <p><strong>Arguments</strong>:</p>
 <ul>
-<li><code>file</code>: Path to the KGX file to split  [required]</li>
-<li><code>fields</code>: Comma-separated list of fields to split on  [required]</li>
+<li><code>file &lt;str&gt;</code>: Path to the KGX file to split  [required]</li>
+<li><code>fields &lt;str&gt;</code>: Comma-separated list of fields to split on  [required]</li>
 </ul>
 <p><strong>Options</strong>:</p>
 <ul>
@@ -2362,7 +2362,7 @@ isn&#x27;t drop-in compatible with the default downstream toolchain.</p>
 </code></pre></div>
 <p><strong>Arguments</strong>:</p>
 <ul>
-<li><code>database</code>: Path to a koza-built DuckDB containing _koza_schema  [required]</li>
+<li><code>database &lt;str&gt;</code>: Path to a koza-built DuckDB containing _koza_schema  [required]</li>
 </ul>
 <p><strong>Options</strong>:</p>
 <ul>
@@ -2393,14 +2393,14 @@ and DenormalizedAssociation classes.</p>
 </code></pre></div>
 <p><strong>Arguments</strong>:</p>
 <ul>
-<li><code>database</code>: Path to the DuckDB database file to closurize  [required]</li>
+<li><code>database &lt;str&gt;</code>: Path to the DuckDB database file to closurize  [required]</li>
 </ul>
 <p><strong>Options</strong>:</p>
 <ul>
 <li><code>-c, --closure-file &lt;str&gt;</code>: Path to the relation-graph TSV file (subject_id, predicate_id, object_id). Omit to build denormalized views without closure: no *_closure / <em>_closure_label slots and no node-level has_descendant</em> slots.</li>
-<li><code>--node-field &lt;str&gt;</code>: Predicate to expand into per-node aggregations (repeatable)</li>
-<li><code>--edge-field &lt;str&gt;</code>: Edge field to fully expand (label + category + namespace + closure) (repeatable)</li>
-<li><code>--edge-field-to-label &lt;str&gt;</code>: Edge field to expand with label/category/namespace only — no closure (repeatable)</li>
+<li><code>--node-field &lt;list[str]&gt;</code>: Predicate to expand into per-node aggregations (repeatable)</li>
+<li><code>--edge-field &lt;list[str]&gt;</code>: Edge field to fully expand (label + category + namespace + closure) (repeatable)</li>
+<li><code>--edge-field-to-label &lt;list[str]&gt;</code>: Edge field to expand with label/category/namespace only — no closure (repeatable)</li>
 <li><code>--additional-node-constraints &lt;str&gt;</code>: SQL WHERE-clause fragment applied to per-predicate node aggregation joins. Reference edges columns via the alias <code>e</code> (e.g. <code>e.negated IS NULL</code>).</li>
 <li><code>-q, --quiet</code>: Suppress output</li>
 <li><code>--help</code>: Show this message and exit.</li>
@@ -2429,12 +2429,12 @@ koza information-content graph.duckdb \
 </code></pre></div>
 <p><strong>Arguments</strong>:</p>
 <ul>
-<li><code>database</code>: Path to an already-closurized DuckDB database file  [required]</li>
+<li><code>database &lt;str&gt;</code>: Path to an already-closurized DuckDB database file  [required]</li>
 </ul>
 <p><strong>Options</strong>:</p>
 <ul>
-<li><code>--closure-predicate &lt;str&gt;</code>: Closure predicate(s) that define ancestry for IC / closure-size (repeatable). Default: rdfs:subClassOf</li>
-<li><code>--association-category &lt;str&gt;</code>: Narrow the closure-size table to these edge categories (repeatable). Default: no category filter — every entity with an association-predicate edge gets a size, whatever its category</li>
+<li><code>--closure-predicate &lt;list[str]&gt;</code>: Closure predicate(s) that define ancestry for IC / closure-size (repeatable). Default: rdfs:subClassOf</li>
+<li><code>--association-category &lt;list[str]&gt;</code>: Narrow the closure-size table to these edge categories (repeatable). Default: no category filter — every entity with an association-predicate edge gets a size, whatever its category</li>
 <li><code>--association-predicate &lt;str&gt;</code>: Edge predicate for entity-&gt;term associations. Default: biolink:has_phenotype</li>
 <li><code>--include-negated</code>: Include negated associations in the closure-size table (default: excluded)</li>
 <li><code>-q, --quiet</code>: Suppress output</li>
@@ -2463,17 +2463,17 @@ koza annotation-information-content monarch-kg.duckdb \
 </code></pre></div>
 <p><strong>Arguments</strong>:</p>
 <ul>
-<li><code>database</code>: Path to an already-closurized DuckDB database file  [required]</li>
+<li><code>database &lt;str&gt;</code>: Path to an already-closurized DuckDB database file  [required]</li>
 </ul>
 <p><strong>Options</strong>:</p>
 <ul>
 <li><code>--output-table &lt;str&gt;</code>: Table to write (term, ic), e.g. information_content_mgi_mp; with --corpus, a shared (corpus, term, ic) table, e.g. annotation_information_content  [required]</li>
-<li><code>--association-category &lt;str&gt;</code>: Edge category making up the annotation corpus (repeatable, required), e.g. biolink:GeneToPhenotypicFeatureAssociation  [required]</li>
+<li><code>--association-category &lt;list[str]&gt;</code>: Edge category making up the annotation corpus (repeatable, required), e.g. biolink:GeneToPhenotypicFeatureAssociation  [required]</li>
 <li><code>--corpus &lt;str&gt;</code>: Write this corpus&#x27;s rows of a shared (corpus, term, ic) --output-table, replacing only them</li>
-<li><code>--subject-prefix &lt;str&gt;</code>: Keep associations whose subject has this CURIE prefix (repeatable), e.g. MGI</li>
-<li><code>--object-prefix &lt;str&gt;</code>: Keep associations whose object has this CURIE prefix (repeatable), e.g. MP</li>
+<li><code>--subject-prefix &lt;list[str]&gt;</code>: Keep associations whose subject has this CURIE prefix (repeatable), e.g. MGI</li>
+<li><code>--object-prefix &lt;list[str]&gt;</code>: Keep associations whose object has this CURIE prefix (repeatable), e.g. MP</li>
 <li><code>--association-predicate &lt;str&gt;</code>: Edge predicate for entity-&gt;term associations. Default: biolink:has_phenotype</li>
-<li><code>--closure-predicate &lt;str&gt;</code>: Closure predicate(s) that define ancestry (repeatable). Default: rdfs:subClassOf</li>
+<li><code>--closure-predicate &lt;list[str]&gt;</code>: Closure predicate(s) that define ancestry (repeatable). Default: rdfs:subClassOf</li>
 <li><code>--include-negated</code>: Include negated associations in the corpus (default: excluded)</li>
 <li><code>-q, --quiet</code>: Suppress output</li>
 <li><code>--help</code>: Show this message and exit.</li>
@@ -2500,7 +2500,7 @@ koza pairwise-similarity monarch-kg.duckdb -o HP_vs_MP.parquet \
 </code></pre></div>
 <p><strong>Arguments</strong>:</p>
 <ul>
-<li><code>database</code>: Closurized DuckDB database (opened read-only)  [required]</li>
+<li><code>database &lt;str&gt;</code>: Closurized DuckDB database (opened read-only)  [required]</li>
 </ul>
 <p><strong>Options</strong>:</p>
 <ul>
@@ -2508,11 +2508,11 @@ koza pairwise-similarity monarch-kg.duckdb -o HP_vs_MP.parquet \
 <li><code>--ic-table &lt;str&gt;</code>: Table of (term, ic) to score shared ancestors, e.g. information_content_mgi_mp  [required]</li>
 <li><code>--subject-root &lt;str&gt;</code>: Subject terms: descendants of this term  [required]</li>
 <li><code>--object-root &lt;str&gt;</code>: Object terms: descendants of this term  [required]</li>
-<li><code>--subject-prefix &lt;str&gt;</code>: Keep subject terms with this CURIE prefix (repeatable)</li>
-<li><code>--object-prefix &lt;str&gt;</code>: Keep object terms with this CURIE prefix (repeatable)</li>
+<li><code>--subject-prefix &lt;list[str]&gt;</code>: Keep subject terms with this CURIE prefix (repeatable)</li>
+<li><code>--object-prefix &lt;list[str]&gt;</code>: Keep object terms with this CURIE prefix (repeatable)</li>
 <li><code>--ic-corpus &lt;str&gt;</code>: Read only this corpus&#x27;s rows of a shared (corpus, term, ic) --ic-table</li>
 <li><code>--min-ancestor-information-content &lt;float&gt;</code>: Keep pairs whose Resnik score is strictly greater  [default: 1.5]</li>
-<li><code>--closure-predicate &lt;str&gt;</code>: Closure predicate(s) defining ancestry (repeatable). Default: rdfs:subClassOf</li>
+<li><code>--closure-predicate &lt;list[str]&gt;</code>: Closure predicate(s) defining ancestry (repeatable). Default: rdfs:subClassOf</li>
 <li><code>--no-labels</code>: Skip the label columns</li>
 <li><code>--batch-size &lt;int&gt;</code>: Subject terms per SQL batch; peak memory grows with it, so lower it for large term sets  [default: 500]</li>
 <li><code>--memory-limit &lt;str&gt;</code>: DuckDB memory limit, e.g. 64GB (set it under SLURM / CI)</li>
@@ -2536,12 +2536,12 @@ probe — so it adapts to whatever graph you point it at, not a fixed list.</p>
 </code></pre></div>
 <p><strong>Arguments</strong>:</p>
 <ul>
-<li><code>database</code>: Path to the DuckDB database file to profile  [required]</li>
+<li><code>database &lt;str&gt;</code>: Path to the DuckDB database file to profile  [required]</li>
 </ul>
 <p><strong>Options</strong>:</p>
 <ul>
-<li><code>-t, --table &lt;str&gt;</code>: Table(s) to profile (repeatable). Default: auto-detect nodes / edges / denormalized_* that are present.</li>
-<li><code>-c, --column &lt;str&gt;</code>: Override auto-detection — profile exactly these columns (repeatable).</li>
+<li><code>-t, --table &lt;list[str]&gt;</code>: Table(s) to profile (repeatable). Default: auto-detect nodes / edges / denormalized_* that are present.</li>
+<li><code>-c, --column &lt;list[str]&gt;</code>: Override auto-detection — profile exactly these columns (repeatable).</li>
 <li><code>-n, --top &lt;int&gt;</code>: Top values to show per column  [default: 10]</li>
 <li><code>--max-distinct &lt;int&gt;</code>: Cardinality cap for treating a column as categorical  [default: 50]</li>
 <li><code>--max-ratio &lt;float&gt;</code>: Or distinct/row-count ratio cap for categorical  [default: 0.01]</li>
@@ -2566,7 +2566,7 @@ koza prune graph.duckdb --min-component-size 10
 </code></pre></div>
 <p><strong>Arguments</strong>:</p>
 <ul>
-<li><code>database</code>: Path to the DuckDB database file to prune  [required]</li>
+<li><code>database &lt;str&gt;</code>: Path to the DuckDB database file to prune  [required]</li>
 </ul>
 <p><strong>Options</strong>:</p>
 <ul>
@@ -2593,12 +2593,12 @@ koza append graph.duckdb -n &amp;quot;*.tsv&amp;quot; --deduplicate --schema-rep
 </code></pre></div>
 <p><strong>Arguments</strong>:</p>
 <ul>
-<li><code>database</code>: Path to existing DuckDB database file  [required]</li>
+<li><code>database &lt;str&gt;</code>: Path to existing DuckDB database file  [required]</li>
 </ul>
 <p><strong>Options</strong>:</p>
 <ul>
-<li><code>-n, --nodes &lt;str&gt;</code>: Node files or glob patterns (can specify multiple)</li>
-<li><code>-e, --edges &lt;str&gt;</code>: Edge files or glob patterns (can specify multiple)</li>
+<li><code>-n, --nodes &lt;list[str]&gt;</code>: Node files or glob patterns (can specify multiple)</li>
+<li><code>-e, --edges &lt;list[str]&gt;</code>: Edge files or glob patterns (can specify multiple)</li>
 <li><code>-d, --input-dir &lt;str&gt;</code>: Directory to auto-discover KGX files</li>
 <li><code>--deduplicate</code>: Remove duplicates during append</li>
 <li><code>--schema-report</code>: Generate schema compliance report</li>
@@ -2628,13 +2628,13 @@ koza normalize graph.duckdb -m &amp;quot;*.sssom.tsv&amp;quot; --use-match skos:
 </code></pre></div>
 <p><strong>Arguments</strong>:</p>
 <ul>
-<li><code>database</code>: Path to existing DuckDB database file  [required]</li>
+<li><code>database &lt;str&gt;</code>: Path to existing DuckDB database file  [required]</li>
 </ul>
 <p><strong>Options</strong>:</p>
 <ul>
-<li><code>-m, --mappings &lt;str&gt;</code>: SSSOM mapping files or glob patterns (can specify multiple)</li>
+<li><code>-m, --mappings &lt;list[str]&gt;</code>: SSSOM mapping files or glob patterns (can specify multiple)</li>
 <li><code>-d, --mappings-dir &lt;str&gt;</code>: Directory containing SSSOM mapping files</li>
-<li><code>--use-match &lt;str&gt;</code>: SSSOM predicate CURIE to apply, e.g. skos:exactMatch (can specify multiple). Default: apply every mapping regardless of predicate_id.</li>
+<li><code>--use-match &lt;list[str]&gt;</code>: SSSOM predicate CURIE to apply, e.g. skos:exactMatch (can specify multiple). Default: apply every mapping regardless of predicate_id.</li>
 <li><code>-q, --quiet</code>: Suppress output</li>
 <li><code>-p, --progress</code>: Show progress bars  [default: True]</li>
 <li><code>--help</code>: Show this message and exit.</li>
@@ -2670,12 +2670,12 @@ koza canonicalize graph.duckdb --context bioregistry.upper
 </code></pre></div>
 <p><strong>Arguments</strong>:</p>
 <ul>
-<li><code>database</code>: Path to existing DuckDB database file  [required]</li>
+<li><code>database &lt;str&gt;</code>: Path to existing DuckDB database file  [required]</li>
 </ul>
 <p><strong>Options</strong>:</p>
 <ul>
 <li><code>-c, --context &lt;str&gt;</code>: prefixmaps context to canonicalize against  [default: merged]</li>
-<li><code>--only &lt;str&gt;</code>: Repair only this prefix (case-insensitive, e.g. --only hgnc); repeatable. Default: every prefix with alternate casing.</li>
+<li><code>--only &lt;list[str]&gt;</code>: Repair only this prefix (case-insensitive, e.g. --only hgnc); repeatable. Default: every prefix with alternate casing.</li>
 <li><code>--deduplicate</code>: Nodes only: remove rewritten node rows whose id duplicates an existing node, keeping the pre-existing row. Only acts on rows rewritten in this run, so pass it on the repair run itself. Edges are never deduplicated</li>
 <li><code>--dry-run</code>: Run everything and roll it back, reporting exact counts</li>
 <li><code>-q, --quiet</code>: Suppress output</li>
@@ -2705,9 +2705,9 @@ koza merge --input-dir ./data/ -m &amp;quot;*.sssom.tsv&amp;quot; --remove-singl
 </code></pre></div>
 <p><strong>Options</strong>:</p>
 <ul>
-<li><code>-n, --nodes &lt;str&gt;</code>: Node files or glob patterns (can specify multiple)</li>
-<li><code>-e, --edges &lt;str&gt;</code>: Edge files or glob patterns (can specify multiple)</li>
-<li><code>-m, --mappings &lt;str&gt;</code>: SSSOM mapping files or glob patterns (can specify multiple)</li>
+<li><code>-n, --nodes &lt;list[str]&gt;</code>: Node files or glob patterns (can specify multiple)</li>
+<li><code>-e, --edges &lt;list[str]&gt;</code>: Edge files or glob patterns (can specify multiple)</li>
+<li><code>-m, --mappings &lt;list[str]&gt;</code>: SSSOM mapping files or glob patterns (can specify multiple)</li>
 <li><code>-d, --input-dir &lt;str&gt;</code>: Directory to auto-discover KGX files</li>
 <li><code>--mappings-dir &lt;str&gt;</code>: Directory containing SSSOM mapping files</li>
 <li><code>-o, --output &lt;str&gt;</code>: Path to output database file (default: temporary)</li>
@@ -2718,14 +2718,14 @@ koza merge --input-dir ./data/ -m &amp;quot;*.sssom.tsv&amp;quot; --remove-singl
 <li><code>--compress</code>: Compress archive as tar.gz (requires --archive)</li>
 <li><code>--graph-name &lt;str&gt;</code>: Name for graph files in archive (default: merged_graph)</li>
 <li><code>--skip-normalize</code>: Skip normalization step</li>
-<li><code>--use-match &lt;str&gt;</code>: SSSOM predicate CURIE to apply during normalization, e.g. skos:exactMatch (can specify multiple). Default: apply every mapping regardless of predicate_id.</li>
+<li><code>--use-match &lt;list[str]&gt;</code>: SSSOM predicate CURIE to apply during normalization, e.g. skos:exactMatch (can specify multiple). Default: apply every mapping regardless of predicate_id.</li>
 <li><code>--skip-prune</code>: Skip pruning step</li>
 <li><code>--keep-singletons</code>: Keep singleton nodes (default)  [default: True]</li>
 <li><code>--remove-singletons</code>: Move singleton nodes to separate table</li>
-<li><code>--required-node-field &lt;str&gt;</code>: Node fields that must be present and non-empty (can specify multiple)</li>
-<li><code>--required-edge-field &lt;str&gt;</code>: Edge fields that must be present and non-empty (can specify multiple)</li>
+<li><code>--required-node-field &lt;list[str]&gt;</code>: Node fields that must be present and non-empty (can specify multiple)</li>
+<li><code>--required-edge-field &lt;list[str]&gt;</code>: Edge fields that must be present and non-empty (can specify multiple)</li>
 <li><code>--schema-overlay &lt;str&gt;</code>: LinkML YAML fragment applied to the seeded graph schema: slot_usage on Entity/Association to refine a column&#x27;s slot, extra classes, or top-level slot overrides.</li>
-<li><code>--force-single-valued &lt;str&gt;</code>: Collapse this Biolink-multivalued slot to a scalar during the join step, keeping only the first array element (repeatable). Default: none — Biolink multivalued slots are preserved as arrays.</li>
+<li><code>--force-single-valued &lt;list[str]&gt;</code>: Collapse this Biolink-multivalued slot to a scalar during the join step, keeping only the first array element (repeatable). Default: none — Biolink multivalued slots are preserved as arrays.</li>
 <li><code>-q, --quiet</code>: Suppress output</li>
 <li><code>-p, --progress</code>: Show progress bars  [default: True]</li>
 <li><code>--help</code>: Show this message and exit.</li>
@@ -2762,7 +2762,7 @@ koza report qc -d merged.duckdb
 </code></pre></div>
 <p><strong>Arguments</strong>:</p>
 <ul>
-<li><code>report_type</code>: Type of report: qc, graph-stats, schema, connectivity, or prefixes  [required]</li>
+<li><code>report_type &lt;str&gt;</code>: Type of report: qc, graph-stats, schema, connectivity, or prefixes  [required]</li>
 </ul>
 <p><strong>Options</strong>:</p>
 <ul>
@@ -2795,7 +2795,7 @@ koza node-report -d merged.duckdb -o report.tsv -c namespace -c category -c prov
 <li><code>-f, --file &lt;str&gt;</code>: Path to node file (TSV, JSONL, or Parquet)</li>
 <li><code>-o, --output &lt;str&gt;</code>: Path to output report file</li>
 <li><code>--format &lt;tsv|parquet|jsonl&gt;</code>: Output format (default: infer from -o extension, else tsv)</li>
-<li><code>-c, --column &lt;str&gt;</code>: Categorical columns to group by (can specify multiple)</li>
+<li><code>-c, --column &lt;list[str]&gt;</code>: Categorical columns to group by (can specify multiple)</li>
 <li><code>-q, --quiet</code>: Suppress progress output</li>
 <li><code>--help</code>: Show this message and exit.</li>
 </ul>
@@ -2832,9 +2832,9 @@ koza edge-report -d merged.duckdb -o summary.parquet --format parquet --proporti
 <li><code>-e, --edges &lt;str&gt;</code>: Path to edge file (TSV, JSONL, or Parquet)</li>
 <li><code>-o, --output &lt;str&gt;</code>: Path to output report file</li>
 <li><code>--format &lt;tsv|parquet|jsonl&gt;</code>: Output format (default: infer from -o extension, else tsv)</li>
-<li><code>-c, --column &lt;str&gt;</code>: Categorical columns to group by (can specify multiple)</li>
-<li><code>-s, --set-column &lt;str&gt;</code>: Slots to summarize as the distinct set of values per group instead of grouping on them (e.g. knowledge_level, agent_type, primary_knowledge_source). Switches to the SPQO &#x27;edge type shape&#x27; summary.</li>
-<li><code>-P, --percentile-column &lt;str&gt;</code>: Numeric slots to summarize per group as <code>&amp;lt;slot&amp;gt;_avg</code> + <code>&amp;lt;slot&amp;gt;_quantiles</code> (list slots summarize element count, e.g. publications; numeric slots the value).</li>
+<li><code>-c, --column &lt;list[str]&gt;</code>: Categorical columns to group by (can specify multiple)</li>
+<li><code>-s, --set-column &lt;list[str]&gt;</code>: Slots to summarize as the distinct set of values per group instead of grouping on them (e.g. knowledge_level, agent_type, primary_knowledge_source). Switches to the SPQO &#x27;edge type shape&#x27; summary.</li>
+<li><code>-P, --percentile-column &lt;list[str]&gt;</code>: Numeric slots to summarize per group as <code>&amp;lt;slot&amp;gt;_avg</code> + <code>&amp;lt;slot&amp;gt;_quantiles</code> (list slots summarize element count, e.g. publications; numeric slots the value).</li>
 <li><code>--proportion</code>: Add a <code>proportion</code> column (group count / total edges).</li>
 <li><code>-q, --quiet</code>: Suppress progress output</li>
 <li><code>--help</code>: Show this message and exit.</li>
@@ -2891,7 +2891,7 @@ koza edge-examples -d merged.duckdb -o examples.tsv -t predicate -t primary_know
 <li><code>-o, --output &lt;str&gt;</code>: Path to output examples file</li>
 <li><code>--format &lt;tsv|parquet|jsonl&gt;</code>: Output format (default: infer from -o extension, else tsv)</li>
 <li><code>-s, --sample-size &lt;int&gt;</code>: Number of examples per type  [default: 5]</li>
-<li><code>-t, --type-column &lt;str&gt;</code>: Columns to partition examples by (can specify multiple)</li>
+<li><code>-t, --type-column &lt;list[str]&gt;</code>: Columns to partition examples by (can specify multiple)</li>
 <li><code>-q, --quiet</code>: Suppress progress output</li>
 <li><code>--help</code>: Show this message and exit.</li>
 </ul>
@@ -2909,7 +2909,7 @@ natively.</p>
 </code></pre></div>
 <p><strong>Arguments</strong>:</p>
 <ul>
-<li><code>database</code>: Path to the DuckDB graph to export  [required]</li>
+<li><code>database &lt;str&gt;</code>: Path to the DuckDB graph to export  [required]</li>
 </ul>
 <p><strong>Options</strong>:</p>
 <ul>
@@ -2930,8 +2930,8 @@ the requested format, applying the same serialization policy as <code>export</co
 </code></pre></div>
 <p><strong>Options</strong>:</p>
 <ul>
-<li><code>-n, --nodes &lt;str&gt;</code>: Node file(s) or glob(s)</li>
-<li><code>-e, --edges &lt;str&gt;</code>: Edge file(s) or glob(s)</li>
+<li><code>-n, --nodes &lt;list[str]&gt;</code>: Node file(s) or glob(s)</li>
+<li><code>-e, --edges &lt;list[str]&gt;</code>: Edge file(s) or glob(s)</li>
 <li><code>-o, --output-dir &lt;str&gt;</code>: Output directory  [default: ./output]</li>
 <li><code>-f, --format &lt;tsv|jsonl|parquet&gt;</code>: Output format  [default: tsv]</li>
 <li><code>--slots-file &lt;str&gt;</code>: YAML {nodes:[...], edges:[...]} explicit JSONL schema (skips inference)</li>
@@ -2960,7 +2960,7 @@ nodes/edges (no row iteration):</p>
 </code></pre></div>
 <p><strong>Arguments</strong>:</p>
 <ul>
-<li><code>database</code>: Path to the DuckDB database file to check  [required]</li>
+<li><code>database &lt;str&gt;</code>: Path to the DuckDB database file to check  [required]</li>
 </ul>
 <p><strong>Options</strong>:</p>
 <ul>
@@ -3048,7 +3048,7 @@ nodes/edges (no row iteration):</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.copy", "navigation.expand", "navigation.instant", "navigation.tracking", "navigation.tabs", "navigation.tabs.sticky"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>
