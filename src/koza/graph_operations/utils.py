@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 import duckdb
+from duckdb.sqltypes import DuckDBPyType
 from loguru import logger
 
 from koza.model.graph_operations import (
@@ -41,57 +42,119 @@ def apply_memory_limit(conn: duckdb.DuckDBPyConnection) -> None:
 
 # Characters that must never appear raw inside a TSV cell: a tab adds a field,
 # and CR/LF split the row. DuckDB's CSV writer would quote such cells (RFC 4180),
-# but KGX TSV consumers routinely read line by line and split on tabs, so every
-# TSV writer in koza replaces each of them with a single space instead.
+# but KGX TSV consumers routinely read line by line and split on tabs, so koza's
+# graph TSV output (merge, export, split, node/edge example reports) replaces
+# each of them with a single space instead. All of it goes through `copy_tsv`.
 _TSV_BREAK_CHARS = "[\\t\\r\\n]"
+
+# DuckDB type ids whose text form can never contain a tab, CR or LF.
+_NO_TEXT_TYPE_IDS = frozenset(
+    {
+        "boolean",
+        "tinyint",
+        "smallint",
+        "integer",
+        "bigint",
+        "hugeint",
+        "utinyint",
+        "usmallint",
+        "uinteger",
+        "ubigint",
+        "uhugeint",
+        "float",
+        "double",
+        "decimal",
+        "date",
+        "time",
+        "time with time zone",
+        "timestamp",
+        "timestamp with time zone",
+        "timestamp_s",
+        "timestamp_ms",
+        "timestamp_ns",
+        "interval",
+        "uuid",
+        "blob",
+        "bit",
+    }
+)
+_NESTED_TYPE_IDS = frozenset({"list", "array", "struct", "map", "union"})
 
 
 def _strip_tsv_breaks(expr: str) -> str:
     return f"regexp_replace({expr}, '{_TSV_BREAK_CHARS}', ' ', 'g')"
 
 
-def _is_nested_type(dtype: str) -> bool:
-    up = dtype.upper().strip()
-    return "STRUCT" in up or "MAP" in up or up == "JSON" or (up.endswith("[]") and up[:-2].endswith("]"))
+def _list_child(dtype: DuckDBPyType) -> tuple[DuckDBPyType, str]:
+    """Element type of a LIST or fixed-size ARRAY, and the type to cast the column
+    to so list functions apply (arrays are cast to the equivalent list)."""
+    if dtype.id == "list":
+        return dtype.child, str(dtype)
+    base = str(dtype).rsplit("[", 1)[0]  # VARCHAR[2] -> VARCHAR
+    return duckdb.type(base), f"{base}[]"
 
 
-def tsv_column_expr(name: str, dtype: str, kgx_lists: bool = False) -> str:
+def tsv_column_expr(name: str, dtype: DuckDBPyType, kgx_lists: bool = False) -> str:
     """Project one column for a TSV COPY so no cell contains a raw tab, CR or LF.
 
-    Each of those characters in a string value becomes a single space, including
-    inside list elements and nested values.
+    In scalar values and list elements each of those characters becomes a single
+    space. Other nested values (structs, maps, unions, lists of lists) are
+    sanitized in their text form, or, with ``kgx_lists``, written as JSON, which
+    escapes them instead.
 
     Args:
         name: Column name.
-        dtype: DuckDB type of the column, as reported by DESCRIBE.
+        dtype: DuckDB type of the column (e.g. from ``relation.types``).
         kgx_lists: If True, also apply the KGX serialization policy used by
-            `koza export`: scalar lists are ``|``-joined and nested objects
-            (struct / map / json / list-of-list) are written as JSON. If False,
-            values keep the layout DuckDB's CSV writer gives them (lists and
-            structs as their DuckDB text form) and are only sanitized.
+            `koza export`: scalar lists are ``|``-joined and nested objects are
+            written as JSON. If False, values keep the text form DuckDB's CSV
+            writer gives them (e.g. ``[a, b]`` for a list) and are only sanitized.
     """
     q = '"{}"'.format(name.replace('"', '""'))
-    up = dtype.upper().strip()
-    if _is_nested_type(up):
+    tid = dtype.id
+    if tid in _NO_TEXT_TYPE_IDS:
+        return q
+    if tid in ("list", "array"):
+        child, list_type = _list_child(dtype)
+        as_list = q if tid == "list" else f"CAST({q} AS {list_type})"
+        if child.id in _NESTED_TYPE_IDS:
+            inner = f"to_json({q})" if kgx_lists else f"CAST({q} AS VARCHAR)"
+            return f"{_strip_tsv_breaks(inner)} AS {q}"
+        if kgx_lists:
+            joined = f"array_to_string(CAST({as_list} AS VARCHAR[]), '|')"
+            return f"{_strip_tsv_breaks(joined)} AS {q}"
+        if child.id in _NO_TEXT_TYPE_IDS:
+            return q
+        return f"list_transform(CAST({as_list} AS VARCHAR[]), lambda x: {_strip_tsv_breaks('x')}) AS {q}"
+    if tid in _NESTED_TYPE_IDS:
         inner = f"to_json({q})" if kgx_lists else f"CAST({q} AS VARCHAR)"
         return f"{_strip_tsv_breaks(inner)} AS {q}"
-    if up.endswith("[]"):
-        if kgx_lists:
-            joined = f"array_to_string(CAST({q} AS VARCHAR[]), '|')"
-            return f"{_strip_tsv_breaks(joined)} AS {q}"
-        if up[:-2] == "VARCHAR":
-            return f"list_transform({q}, lambda x: {_strip_tsv_breaks('x')}) AS {q}"
-        return q
-    if up == "VARCHAR":
-        return f"{_strip_tsv_breaks(q)} AS {q}"
-    return q
+    # VARCHAR, JSON, ENUM and anything else: sanitize its text form.
+    return f"{_strip_tsv_breaks(f'CAST({q} AS VARCHAR)')} AS {q}"
 
 
 def tsv_select_list(conn: duckdb.DuckDBPyConnection, relation: str, kgx_lists: bool = False) -> str:
     """Build the SELECT list for writing `relation` (a table name or a
     parenthesized query) to TSV, with every column passed through `tsv_column_expr`."""
-    cols = conn.execute(f"DESCRIBE SELECT * FROM {relation}").fetchall()
-    return ", ".join(tsv_column_expr(c[0], c[1], kgx_lists=kgx_lists) for c in cols)
+    rel = conn.sql(f"SELECT * FROM {relation}")
+    return ", ".join(tsv_column_expr(n, t, kgx_lists=kgx_lists) for n, t in zip(rel.columns, rel.types, strict=True))
+
+
+def copy_tsv(
+    conn: duckdb.DuckDBPyConnection,
+    relation: str,
+    output_path: str | Path,
+    where: str | None = None,
+    kgx_lists: bool = False,
+) -> None:
+    """Write `relation` (a table name or a parenthesized query) to a TSV file
+    with a header, so that no cell holds a raw tab, CR or LF (see `tsv_column_expr`)."""
+    select = tsv_select_list(conn, relation, kgx_lists=kgx_lists)
+    where_sql = f" WHERE {where}" if where else ""
+    # FORMAT CSV so the format is authoritative regardless of the file suffix.
+    conn.execute(
+        f"COPY (SELECT {select} FROM {relation}{where_sql}) TO '{output_path}' (FORMAT CSV, HEADER, DELIMITER '\\t')"
+    )
 
 
 def _generate_multivalued_select(
@@ -791,16 +854,14 @@ class GraphDatabase:
             format_type: Target format
         """
         if format_type == KGXFormat.TSV:
-            select = tsv_select_list(self.conn, table_name)
-            copy_sql = f"COPY (SELECT {select} FROM {table_name}) TO '{output_path}' (HEADER, DELIMITER '\\t')"
+            copy_tsv(self.conn, table_name, output_path)
         elif format_type == KGXFormat.PARQUET:
-            copy_sql = f"COPY {table_name} TO '{output_path}' (FORMAT PARQUET)"
+            self.conn.execute(f"COPY {table_name} TO '{output_path}' (FORMAT PARQUET)")
         elif format_type == KGXFormat.JSONL:
-            copy_sql = f"COPY {table_name} TO '{output_path}' (FORMAT JSON)"
+            self.conn.execute(f"COPY {table_name} TO '{output_path}' (FORMAT JSON)")
         else:
             raise ValueError(f"Unsupported export format: {format_type}")
 
-        self.conn.execute(copy_sql)
         logger.info(f"Exported {table_name} to {output_path} ({format_type.value} format)")
 
     def export_to_archive(self, output_path: Path, graph_name: str, format: KGXFormat, compress: bool = False) -> None:

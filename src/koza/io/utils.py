@@ -229,16 +229,21 @@ def build_export_row(data: dict[str, Any], list_delimiter: str | None = None) ->
 _TSV_BREAKS = str.maketrans({"\t": " ", "\r": " ", "\n": " "})
 
 
+def strip_tsv_breaks(value: str) -> str:
+    """Replace each tab, CR and LF with a space so the value fits in one TSV cell."""
+    return value.translate(_TSV_BREAKS)
+
+
 def trim(value: str) -> str:
     """Make a string safe for a TSV cell: tab, CR and LF become spaces and escaped quotes are dropped."""
-    return value.translate(_TSV_BREAKS).replace('\\"', "")
+    return strip_tsv_breaks(value).replace('\\"', "")
 
 
 def _trim_list(value: list | set | tuple, list_delimiter: str | None) -> list[Any] | str:
     items = [trim(v) if isinstance(v, str) else v for v in value]
     if list_delimiter:
-        # Non-string items (dicts, numbers, models) are stringified here, so trim again.
-        return trim(list_delimiter.join(str(x) for x in items))
+        # Non-string items (dicts, numbers, models) are only stringified here.
+        return strip_tsv_breaks(list_delimiter.join(str(x) for x in items))
     return items
 
 

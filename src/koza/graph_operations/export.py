@@ -13,9 +13,9 @@ struct-repr — neither valid JSON nor valid KGX):
   ``|``-delimited per KGX convention; nested object columns (`sources` and other
   struct / map / json / list-of-list) are written as **JSON-in-cell** (there's no
   KGX standard for nested objects, and JSON round-trips losslessly).
-- **TSV** — raw tabs, carriage returns and line feeds inside string values (including
-  list elements and nested values) are replaced with a space, so every TSV row
-  is one line with one field per column. See `utils.tsv_column_expr`.
+- **TSV** — raw tabs, carriage returns and line feeds in scalar values and list
+  elements are replaced with a space (JSON-in-cell escapes them), so every TSV
+  row is one line with one field per column. See `utils.copy_tsv`.
 - **JSONL / Parquet** — keep nested data natively; copied as-is.
 
 TSV is written with DuckDB's CSV writer, so a field containing a double quote is
@@ -31,7 +31,7 @@ from loguru import logger
 
 from koza.model.graph_operations import ConvertConfig, ExportConfig, ExportResult, KGXFormat
 
-from .utils import GraphDatabase, tsv_select_list
+from .utils import GraphDatabase, copy_tsv
 
 _EXT = {KGXFormat.TSV: "tsv", KGXFormat.JSONL: "jsonl", KGXFormat.PARQUET: "parquet"}
 
@@ -43,9 +43,7 @@ def _existing_tables(conn) -> set[str]:
 def _export_table(db: GraphDatabase, table: str, path: Path, fmt: KGXFormat) -> int:
     """COPY one table to one file, applying the TSV serialization policy."""
     if fmt == KGXFormat.TSV:
-        select = tsv_select_list(db.conn, table, kgx_lists=True)
-        # FORMAT CSV so the format is authoritative regardless of the file suffix.
-        db.conn.execute(f"COPY (SELECT {select} FROM {table}) TO '{path}' (FORMAT CSV, HEADER, DELIMITER '\\t')")
+        copy_tsv(db.conn, table, path, kgx_lists=True)
     elif fmt == KGXFormat.PARQUET:
         db.conn.execute(f"COPY (SELECT * FROM {table}) TO '{path}' (FORMAT PARQUET)")
     elif fmt == KGXFormat.JSONL:

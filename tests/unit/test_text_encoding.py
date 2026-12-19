@@ -2,7 +2,8 @@
 
 Without it Python falls back to the platform locale encoding (e.g. cp1252 on
 Windows), so the same ingest could read or write different bytes per platform.
-Checked with ruff's `unspecified-encoding` rule (PLW1514, preview-only).
+Checked with ruff's `unspecified-encoding` rule (PLW1514, preview-only). PLW1514 does not
+flag `gzip`/`bz2`/`lzma.open(..., "rt")`, so give those an encoding by hand.
 """
 
 import subprocess

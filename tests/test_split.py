@@ -343,25 +343,17 @@ class TestSplitFilenameGeneration:
 class TestSplitExportData:
     """Test data export functionality."""
 
-    @patch("koza.graph_operations.split.GraphDatabase")
-    def test_export_split_data_tsv(self, mock_db_class):
-        """Test exporting split data to TSV format."""
+    def test_export_split_data_tsv(self):
+        """TSV goes through the shared copy_tsv writer with the split's WHERE clause."""
         from koza.graph_operations.split import _export_split_data
 
         mock_db = MagicMock()
-        mock_db_class.return_value.__enter__.return_value = mock_db
-
         output_path = Path("/tmp/test.tsv")
 
-        _export_split_data(mock_db, "nodes", "category = 'biolink:Gene'", output_path, KGXFormat.TSV)
+        with patch("koza.graph_operations.split.copy_tsv") as mock_copy_tsv:
+            _export_split_data(mock_db, "nodes", "category = 'biolink:Gene'", output_path, KGXFormat.TSV)
 
-        # TSV first DESCRIBEs the table (to sanitize string columns), then COPYs
-        assert mock_db.conn.execute.call_count == 2
-        assert "DESCRIBE" in mock_db.conn.execute.call_args_list[0][0][0]
-        sql_call = mock_db.conn.execute.call_args[0][0]
-        assert "COPY (" in sql_call
-        assert "WHERE category = 'biolink:Gene'" in sql_call
-        assert "HEADER, DELIMITER '\\t'" in sql_call
+        mock_copy_tsv.assert_called_once_with(mock_db.conn, "nodes", output_path, where="category = 'biolink:Gene'")
 
     @patch("koza.graph_operations.split.GraphDatabase")
     def test_export_split_data_jsonl(self, mock_db_class):
@@ -439,10 +431,6 @@ class TestSplitErrorHandling:
             split_graph(config)
 
 
-if __name__ == "__main__":
-    pytest.main([__file__])
-
-
 def test_split_tsv_output_has_no_raw_tabs_or_newlines(temp_dir):
     """String values holding tabs/CR/LF (here from a JSONL input) are written as
     spaces, so each split TSV row is one line (monarch-initiative/monarch-ingest#734)."""
@@ -480,3 +468,7 @@ def test_split_tsv_output_has_no_raw_tabs_or_newlines(temp_dir):
     assert len(lines[1].split("\t")) == len(lines[0].split("\t"))
     assert "line one line two" in lines[1]
     assert "col umn  " in lines[1]
+
+
+if __name__ == "__main__":
+    pytest.main([__file__])

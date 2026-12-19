@@ -10,7 +10,7 @@ from tqdm import tqdm
 
 from koza.model.graph_operations import KGXFormat, OperationSummary, SplitConfig, SplitResult
 
-from .utils import GraphDatabase, print_operation_summary, tsv_select_list
+from .utils import GraphDatabase, copy_tsv, print_operation_summary
 
 
 def split_graph(config: SplitConfig) -> SplitResult:
@@ -298,30 +298,15 @@ def _export_split_data(
 
     try:
         if output_format == KGXFormat.TSV:
-            copy_sql = f"""
-                COPY (
-                    SELECT {tsv_select_list(db.conn, table_name)} FROM {table_name}
-                    WHERE {where_clause}
-                ) TO '{output_path}' (HEADER, DELIMITER '\\t')
-            """
+            copy_tsv(db.conn, table_name, output_path, where=where_clause)
         elif output_format == KGXFormat.PARQUET:
-            copy_sql = f"""
-                COPY (
-                    SELECT * FROM {table_name}
-                    WHERE {where_clause}
-                ) TO '{output_path}' (FORMAT PARQUET)
-            """
+            db.conn.execute(
+                f"COPY (SELECT * FROM {table_name} WHERE {where_clause}) TO '{output_path}' (FORMAT PARQUET)"
+            )
         elif output_format == KGXFormat.JSONL:
-            copy_sql = f"""
-                COPY (
-                    SELECT * FROM {table_name}
-                    WHERE {where_clause}
-                ) TO '{output_path}' (FORMAT JSON)
-            """
+            db.conn.execute(f"COPY (SELECT * FROM {table_name} WHERE {where_clause}) TO '{output_path}' (FORMAT JSON)")
         else:
             raise ValueError(f"Unsupported output format: {output_format}")
-
-        db.conn.execute(copy_sql)
 
     except Exception as e:
         logger.error(f"Failed to export {output_path}: {e}")
